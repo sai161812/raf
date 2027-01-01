@@ -1,0 +1,109 @@
+
+Original 700-share buy
+Opening book [B1 buy 500 at ₹99.95, O1 sell 100 at ₹100.00, O2 sell 200 at ₹100.20, O3 sell 300 at ₹100.50, O4 sell 400 at ₹101.00, O5 sell 700 at ₹101.50]
+  Bid 500 at ₹99.95 | Ask 100 at ₹100.00
+  LTP ₹100.00 | Spread ₹0.05 | Midpoint ₹99.975
+Event 1 — M buy 700 at market (IOC)
+  M buys from O1 at ₹100.00 for 100 shares (buyer initiates)
+  M buys from O2 at ₹100.20 for 200 shares (buyer initiates)
+  M buys from O3 at ₹100.50 for 300 shares (buyer initiates)
+  M buys from O4 at ₹101.00 for 100 shares (buyer initiates)
+  Volume 700, gross ₹70,290.00, VWAP ₹100.4143, cancelled 0, IOC expired 0
+  After book [B1 buy 500 at ₹99.95, O4 sell 300 at ₹101.00, O5 sell 700 at ₹101.50]
+  Bid 500 at ₹99.95 | Ask 300 at ₹101.00
+  LTP ₹101.00 | Spread ₹1.05 | Midpoint ₹100.475
+  LTP change ₹1.000
+  Midpoint change ₹0.500
+Order balances (original = active + passive + live + cancelled + expired)
+  B1: 500 = 0 + 0 + 500 + 0 + 0
+  O1: 100 = 0 + 100 + 0 + 0 + 0
+  O2: 200 = 0 + 200 + 0 + 0 + 0
+  O3: 300 = 0 + 300 + 0 + 0 + 0
+  O4: 400 = 0 + 100 + 300 + 0 + 0
+  O5: 700 = 0 + 0 + 700 + 0 + 0
+  M: 700 = 700 + 0 + 0 + 0 + 0
+Initiators follow the supplied event sequence. Participant motives and future returns are unknown.
+
+Identical print — buyer initiates
+Opening book [B buy 50 at ₹99.95, S sell 50 at ₹101.50]
+  Bid 50 at ₹99.95 | Ask 50 at ₹101.50
+  LTP ₹100.00 | Spread ₹1.55 | Midpoint ₹100.725
+Event 1 — s sell 1 limit ₹101.00
+  Volume 0, gross ₹0.00, VWAP unavailable, cancelled 0, IOC expired 0
+  After book [B buy 50 at ₹99.95, S sell 50 at ₹101.50, s sell 1 at ₹101.00]
+  Bid 50 at ₹99.95 | Ask 1 at ₹101.00
+  LTP ₹100.00 | Spread ₹1.05 | Midpoint ₹100.475
+  LTP change ₹0.000
+  Midpoint change -₹0.250
+Event 2 — b buy 1 limit ₹101.00
+  b buys from s at ₹101.00 for 1 shares (buyer initiates)
+  Volume 1, gross ₹101.00, VWAP ₹101.0000, cancelled 0, IOC expired 0
+  After book [B buy 50 at ₹99.95, S sell 50 at ₹101.50]
+  Bid 50 at ₹99.95 | Ask 50 at ₹101.50
+  LTP ₹101.00 | Spread ₹1.55 | Midpoint ₹100.725
+  LTP change ₹1.000
+  Midpoint change ₹0.250
+Order balances (original = active + passive + live + cancelled + expired)
+  B: 50 = 0 + 0 + 50 + 0 + 0
+  S: 50 = 0 + 0 + 50 + 0 + 0
+  s: 1 = 0 + 1 + 0 + 0 + 0
+  b: 1 = 1 + 0 + 0 + 0 + 0
+Initiators follow the supplied event sequence. Participant motives and future returns are unknown.
+
+Identical print — seller initiates
+Opening book [B buy 50 at ₹99.95, S sell 50 at ₹101.50]
+  Bid 50 at ₹99.95 | Ask 50 at ₹101.50
+  LTP ₹100.00 | Spread ₹1.55 | Midpoint ₹100.725
+Event 1 — b buy 1 limit ₹101.00
+  Volume 0, gross ₹0.00, VWAP unavailable, cancelled 0, IOC expired 0
+  After book [B buy 50 at ₹99.95, S sell 50 at ₹101.50, b buy 1 at ₹101.00]
+  Bid 1 at ₹101.00 | Ask 50 at ₹101.50
+  LTP ₹100.00 | Spread ₹0.50 | Midpoint ₹101.250
+  LTP change ₹0.000
+  Midpoint change ₹0.525
+Event 2 — s sell 1 limit ₹101.00
+  b buys from s at ₹101.00 for 1 shares (seller initiates)
+  Volume 1, gross ₹101.00, VWAP ₹101.0000, cancelled 0, IOC expired 0
+  After book [B buy 50 at ₹99.95, S sell 50 at ₹101.50]
+  Bid 50 at ₹99.95 | Ask 50 at ₹101.50
+  LTP ₹101.00 | Spread ₹1.55 | Midpoint ₹100.725
+  LTP change ₹1.000
+  Midpoint change -₹0.525
+Order balances (original = active + passive + live + cancelled + expired)
+  B: 50 = 0 + 0 + 50 + 0 + 0
+  S: 50 = 0 + 0 + 50 + 0 + 0
+  b: 1 = 0 + 1 + 0 + 0 + 0
+  s: 1 = 1 + 0 + 0 + 0 + 0
+Initiators follow the supplied event sequence. Participant motives and future returns are unknown.
+
+BEL — reduced historical case
+Opening book [B buy 4 at ₹228.90, C buy 60 at ₹228.90, A buy 175 at ₹228.95, D buy 60 at ₹228.85]
+  Bid 175 at ₹228.95 | Ask unavailable
+  LTP unavailable | Spread unavailable | Midpoint unavailable
+Event 1 — S sell 4950 limit ₹228.85
+  A buys from S at ₹228.95 for 175 shares (seller initiates)
+  B buys from S at ₹228.90 for 4 shares (seller initiates)
+  C buys from S at ₹228.90 for 60 shares (seller initiates)
+  D buys from S at ₹228.85 for 60 shares (seller initiates)
+  Volume 299, gross ₹68,446.85, VWAP ₹228.9192, cancelled 0, IOC expired 0
+  After book [S sell 4651 at ₹228.85]
+  Bid unavailable | Ask 4651 at ₹228.85
+  LTP ₹228.85 | Spread unavailable | Midpoint unavailable
+  LTP change unavailable
+  Midpoint change unavailable
+Event 2 — E buy 2 at market (IOC)
+  E buys from S at ₹228.85 for 2 shares (buyer initiates)
+  Volume 2, gross ₹457.70, VWAP ₹228.8500, cancelled 0, IOC expired 0
+  After book [S sell 4649 at ₹228.85]
+  Bid unavailable | Ask 4649 at ₹228.85
+  LTP ₹228.85 | Spread unavailable | Midpoint unavailable
+  LTP change ₹0.000
+  Midpoint change unavailable
+Order balances (original = active + passive + live + cancelled + expired)
+  B: 4 = 0 + 4 + 0 + 0 + 0
+  C: 60 = 0 + 60 + 0 + 0 + 0
+  A: 175 = 0 + 175 + 0 + 0 + 0
+  D: 60 = 0 + 60 + 0 + 0 + 0
+  S: 4950 = 299 + 2 + 4649 + 0 + 0
+  E: 2 = 2 + 0 + 0 + 0 + 0
+Initiators follow the supplied event sequence. Participant motives and future returns are unknown.

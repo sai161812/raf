@@ -1,0 +1,36 @@
+
+2024-03-01 to 2024-12-23 | 201 signal dates
+100373/100393 measured, 20 missing outcomes
+ic                     -0.0340   approx. 95% interval [-0.0538, -0.0151]
+cohort                 0.140%
+q1                     0.277%
+q2                     0.173%
+q3                     0.185%
+q4                     0.112%
+q5                     -0.051%
+leaders_vs_cohort      -0.190%   approx. 95% interval [-0.346%, -0.034%]
+laggards_vs_cohort     0.138%   approx. 95% interval [0.008%, 0.277%]
+leaders after illustrative 0.30% cost: -0.351% absolute, -0.490% vs gross cohort
+laggards after illustrative 0.30% cost: -0.023% absolute, -0.162% vs gross cohort
+Non-overlapping mean IC by starting offset: -0.0250, -0.0382, -0.0335, -0.0498, -0.0238
+Mean IC on 182 complete dates: -0.0341
+IC interval with 10-session blocks: [-0.0546, -0.0137]
+IC interval with 40-session blocks: [-0.0513, -0.0174]
+
+2025-01-01 to 2025-12-23 | 244 signal dates
+121115/121125 measured, 10 missing outcomes
+ic                     -0.0278   approx. 95% interval [-0.0479, -0.0073]
+cohort                 -0.087%
+q1                     -0.013%
+q2                     0.037%
+q3                     -0.039%
+q4                     -0.110%
+q5                     -0.309%
+leaders_vs_cohort      -0.223%   approx. 95% interval [-0.344%, -0.104%]
+laggards_vs_cohort     0.074%   approx. 95% interval [-0.050%, 0.201%]
+leaders after illustrative 0.30% cost: -0.609% absolute, -0.523% vs gross cohort
+laggards after illustrative 0.30% cost: -0.313% absolute, -0.226% vs gross cohort
+Non-overlapping mean IC by starting offset: -0.0105, -0.0250, -0.0533, -0.0273, -0.0229
+Mean IC on 234 complete dates: -0.0266
+IC interval with 10-session blocks: [-0.0462, -0.0080]
+IC interval with 40-session blocks: [-0.0467, -0.0063]
