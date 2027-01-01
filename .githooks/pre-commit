@@ -1,0 +1,14 @@
+#!/bin/sh
+set -eu
+
+# Records can be corrected independently. Project changes need a dated entry.
+if git diff --cached --quiet -- . ':(exclude)persistence/**'; then
+    exit 0
+fi
+
+if ! git diff --cached --no-color --no-ext-diff --diff-filter=AM -U0 -- persistence/history.md |
+    grep -Eq '^\+## [0-9]{4}-[0-9]{2}-[0-9]{2} .+'; then
+    echo "Add and stage a dated entry in persistence/history.md for this change." >&2
+    echo "See AGENTS.md for the entry format." >&2
+    exit 1
+fi

@@ -1,0 +1,5 @@
+outputs/*.csv
+outputs/*.tmp
+outputs/.run-*/
+outputs/.previous-reports/
+outputs/.writer

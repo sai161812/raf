@@ -1,33 +1,41 @@
 # Problem 2 · What made a stock move differently from its peers?
 
-**Draft for discussion.** The [trading direction](../../README.md#agreed-research-direction) is agreed. The methods below are proposals. Implementation is on hold.
+**Implemented and reviewed.** [Implementation and acceptance results](../../experiments/03_return_decomposition/README.md) · [Review and corrections](review.md) · [Data audit](data-audit.md) · [Coding brief](coding-brief.md) · [Agreed trading direction](../../README.md#agreed-research-direction)
 
 ## First question
 
-If a stock rose 4%, how much did it move beyond the market and its industry? Determine whether that difference was unusual for this stock before testing whether it helps predict the next five sessions.
+If a stock rose 4%, how much did it move beyond the market and its peers? Was that difference unusual for this stock? Answer both questions using observations available through the decision close.
 
-## Proposed baseline
+## Implemented baseline
 
-Measure all returns over the same five sessions, from the close five sessions ago to the decision close. For each stock, calculate two equal-weight averages. One covers the other eligible stocks and the second covers only its industry peers. Exclude the stock itself from both.
+Measure the percentage change from the adjusted close five sessions ago to today's adjusted close. For each stock, average the returns of all other eligible stocks, then average just its eligible sector peers. Each peer gets equal weight. Excluding the stock itself prevents a large move from raising its own benchmark.
 
 | Component | Illustrative calculation | Contribution |
 |---|---|---:|
 | Broad market | Other eligible stocks averaged +1% | +1 percentage point |
-| Industry beyond the market | Industry peers averaged +3%, less the market's +1% | +2 percentage points |
+| Sector beyond the market | Sector peers averaged +3%, less the market's +1% | +2 percentage points |
 | Stock beyond its peers | Stock gained +4%, less its peers' +3% | +1 percentage point |
 | Total | Sum of the three components | +4% |
 
-The final percentage point is the unexplained return under this comparison. It could reflect company news, different sensitivity to the market or an imperfect peer group. The arithmetic alone cannot establish a cause.
+The final percentage point is the residual. It could reflect company news, different market sensitivity or an imperfect peer group. The calculation cannot identify a cause. The residual equals the stock return minus the peer average, so subtracting the market again would double-count it.
 
-## Next steps, in order
+## Design choices
 
-1. **Check the data.** Inventory historical Nifty 500 membership, industry classifications, adjusted prices and traded values available at each decision date. Document missing coverage and corporate actions. Propose a liquidity rule and a minimum peer count before inspecting outcomes. Keep the [fixed historical group](../../experiments/01_five_sessions/README.md) as a separate baseline.
-2. **Choose the comparison.** Contrast the simple calculation above with a model that estimates each stock's sensitivity to market and industry movements from prior observations. The simple method is easy to audit. The fitted method allows different sensitivities but needs more history and can give unstable estimates. Decide how to scale the residual by its past volatility and handle insufficient history.
-3. **Write the coding brief and stop for review.** Specify inputs, timing, formulas, missing-data rules, expected outputs and hand-calculated tests. Include a market-wide move, an industry-only move, a single-stock move and a stock without enough peers. Confirm that later observations cannot change earlier calculations.
-4. **After approval, implement and verify decomposition only.** Reconcile each stock's return to its components, report coverage and exclusions, and inspect real examples alongside the controlled cases. Review results together before attempting a forecast.
+| Method | Strength | Limitation | Decision |
+|---|---|---|---|
+| Equal-weight peer comparison | Every contribution can be checked by hand. No fitting period for raw returns. | Assumes unit sensitivity to the market and sector. A high-sensitivity stock can look unusual on a normal market move. | First implementation |
+| Regression on market returns and sector returns above the market | Estimates separate sensitivities from each stock's earlier history. | Estimates can be unstable with short histories, correlated factors or changing exposures. | Revisit if the baseline residuals still move systematically with the factors. Fit only on windows ending before the measured move. |
 
-## Follow-up test if the decomposition passes review
+Keep the residual in percentage points. Also compare it with the stock's own previous 26 non-overlapping five-session residuals. A one-point move may be routine for one company and large for another. The scaled value describes historical context. It has no assigned probability of reversal.
 
-Compare the original five-session price ranking with a ranking based on the unexplained return. Keep the eligible stocks, dates, industry weights and execution assumptions identical. Form each ranking after the close, use the next session's open as the entry proxy and the fifth session's close as the exit proxy.
+## What the first implementation can establish
 
-Report relative performance and absolute returns after costs separately. Check turnover, downside, missing exits and uncertainty from overlapping windows. Treat 2024 and 2025 as explored data and reserve unseen dates for validation. A useful result may be that the extra calculation adds no predictive value.
+The [audit](data-audit.md) supports a controlled historical replay with 188,086 eligible stock-date observations. The available groups are broad sectors. The sample is fixed in February 2024 and misses later index changes. Use it to check the mathematics, timing and missing-data handling.
+
+Before claiming results for liquid Nifty 500 constituents, reconstruct dated membership and peer classifications, reconcile changes against source notices and rerun the coverage checks. Keep the fixed sample as a separate reference. Never fill historical gaps with today's constituents.
+
+**Current state** — The four review findings are resolved and the historical checks passed again. P3 uses these calculations unchanged.
+
+## Follow-up
+
+Ranking by the residual alone preserves the order of returns within a sector. We verified this in all 8,200 sector groups. The [stock selection protocol](../03-stock-selection/README.md) compares raw returns, scaled returns and scaled residuals with matching target sector weights. It asks whether the changed selections earn more after costs.

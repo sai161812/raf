@@ -1,0 +1,39 @@
+Fixed February 2024 Nifty 500 sample, broad sector labels
+500 securities; 466 sessions, 2024-02-15 to 2025-12-31
+Stock-date rows: 227,500
+Eligibility:
+  calendar warmup: 4,500
+  missing close: 1,139
+  series: 635
+  turnover history: 15
+  low turnover: 30,275
+  small peer group: 2,850
+  full comparison: 188,086
+Full comparisons on 446 dates; daily range 370–462
+Scale availability:
+  no current residual: 39,414
+  insufficient history: 73,584
+  negligible variation: 0
+  scaled: 114,502
+First scaled residual: 2024-09-24
+
+2025-01-01 3MINDIA (3MINDIA), Diversified
+  Median turnover ₹131,406,728.82; other market members 428, peers 1
+  Return -2.640197%, market +0.916795%, peer return unavailable
+  Contributions: market +0.916795 pp, sector unavailable, residual unavailable
+  Historical mean unavailable, standard deviation unavailable, scaled residual no current residual
+  Eligibility: small peer group
+
+2025-01-01 INFY (INFY), Information Technology
+  Median turnover ₹8,918,488,525.35; other market members 428, peers 23
+  Return -1.390744%, market +0.913876%, peer return +0.883253%
+  Contributions: market +0.913876 pp, sector -0.030623 pp, residual -2.273997 pp
+  Historical mean +0.611781%, standard deviation +2.330493%, scaled residual -1.2382693561518172
+  Eligibility: full comparison
+
+2025-04-09 ZOMATO (ETERNAL), Consumer Services
+  Median turnover ₹13,595,271,506.28; other market members 433, peers 20
+  Return -0.301844%, market -4.615647%, peer return -4.256063%
+  Contributions: market -4.615647 pp, sector +0.359584 pp, residual +3.954219 pp
+  Historical mean -0.402164%, standard deviation +4.445972%, scaled residual 0.9798495870010336
+  Eligibility: full comparison
