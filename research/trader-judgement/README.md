@@ -4,7 +4,7 @@
 
 Start with that question before the market opens, whenever important information arrives and whenever a position comes up for review. Sometimes the best use of time is to investigate a single fact. Sometimes the best allocation of capital is to leave it in cash.
 
-This is a working description of the judgement we want to develop. The initial setting is Indian cash equities, long-only, unleveraged and simulated. Five trading sessions is our first comparison window. We will judge success by sustained growth after costs within explicit loss and liquidity limits. Live capital, acceptable drawdowns and position limits remain undecided.
+The [agreed research direction](../../README.md#agreed-research-direction) starts with long-only, unleveraged paper trades in liquid Nifty 500 stocks. We will assess swing and positional opportunities over five trading sessions first. Live capital, acceptable drawdowns and position limits remain undecided.
 
 [Follow a fictional trade from the first report to the review](case.md) · [Use the paper decision record](decision-record.md)
 
@@ -65,6 +65,8 @@ For example, the rupee cost of an imported input depends on both the dollar pric
 Research on [customer–supplier links](https://pages.stern.nyu.edu/~afrazzin/pdf/Economic%20Links%20and%20Predictable%20Returns%20-%20Cohen%20and%20Frazzini.pdf) motivates this line of inquiry. Its historical US results at a monthly horizon leave the Indian five-session question open.
 
 ## 5. Form a forecast that can be checked
+
+Use two forecasts for the same holding period. First, rank eligible stocks by expected performance relative to one another. Then estimate the absolute return of each candidate from a feasible entry, allowing for costs and downside. A stock can lead the ranking while still being expected to lose money. In that case, keeping cash may be the better decision.
 
 State what we believe, why it differs from the obvious alternative and what would falsify it. For a statistical idea, a clearly specified pattern with credible historical evidence is sufficient to investigate. Keep the economic explanation marked as unknown if the evidence does not establish one.
 

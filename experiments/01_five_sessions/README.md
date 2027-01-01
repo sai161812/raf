@@ -65,3 +65,5 @@ To rebuild the panel separately, use DuckDB (tested with 2.0.1), the snapshot ab
 ## Next question
 
 Does the pattern persist **within industries**? Rank each stock against peers in the same industry and give both comparison groups the same industry weights. That will help distinguish stock-specific reversal from whole industries rotating in and out of favour. Preserve the five-session horizon and the next-open entry while changing only this comparison.
+
+The [Problem 2 draft](../../research/02-return-decomposition/README.md) takes up this question. This study's fixed February 2024 group remains a comparison baseline. Testing the [agreed universe](../../README.md#agreed-research-direction) requires historical membership changes and a liquidity screen using information available on each date.
