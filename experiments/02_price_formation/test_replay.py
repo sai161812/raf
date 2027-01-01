@@ -3,8 +3,17 @@ from collections import Counter
 from dataclasses import replace
 from fractions import Fraction
 
-from replay import (Balance, Cancel, Event, Order, bel_case, format_trace,
-                    opposite_cases, replay, standard_book)
+from replay import (
+    Balance,
+    Cancel,
+    Event,
+    Order,
+    bel_case,
+    format_trace,
+    opposite_cases,
+    replay,
+    standard_book,
+)
 
 
 class ReplayTests(unittest.TestCase):

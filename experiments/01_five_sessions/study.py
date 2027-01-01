@@ -4,7 +4,7 @@ import gzip
 from math import isfinite
 from pathlib import Path
 from random import Random
-from statistics import correlation, fmean, quantiles, StatisticsError
+from statistics import StatisticsError, correlation, fmean, quantiles
 
 HERE = Path(__file__).resolve().parent
 START = "2024-03-01"
