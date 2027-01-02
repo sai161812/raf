@@ -1,7 +1,9 @@
 """Whole-share cash accounting for the frozen 2024–25 execution rules."""
 
 from dataclasses import dataclass
+from datetime import date as calendar_date
 from decimal import Decimal
+from functools import lru_cache
 
 from selection import HORIZON
 
@@ -23,9 +25,22 @@ def close_money(actual, expected):
         raise ArithmeticError(f"Money does not reconcile: {actual} vs {expected}")
 
 
-def fee_rate(date, buy):
-    if not "2024-01-01" <= date <= "2025-12-31":
+@lru_cache(maxsize=512)
+def validate_date(date):
+    if calendar_date.fromisoformat(date).isoformat() != date or not "2024-01-01" <= date <= "2025-12-31":
         raise ValueError(f"Unsupported fee date {date}")
+
+
+@lru_cache(maxsize=512)
+def validate_dates(dates):
+    if len(dates) != HORIZON or any(a >= b for a, b in zip(dates, dates[1:])):
+        raise ValueError("Expected five ordered trading sessions")
+    for date in dates:
+        validate_date(date)
+
+
+def fee_rate(date, buy):
+    validate_date(date)
     exchange = D("0.0000322") if date < "2024-10-01" else D("0.0000297")
     service = exchange + D("0.000001") * 2
     return D("0.001") + service * D("1.18") + (D("0.00015") if buy else ZERO)
@@ -101,7 +116,8 @@ class Ticket:
 
 def execute(stock, target, turnover, dates, quotes, high_cost=False):
     """One budget, five future calendar slots; no stock substitution."""
-    if len(dates) != HORIZON or len(quotes) != HORIZON or any(a >= b for a, b in zip(dates, dates[1:])):
+    validate_dates(tuple(dates))
+    if len(quotes) != HORIZON:
         raise ValueError("Expected five ordered trading sessions")
     if not (target.is_finite() and target >= 0 and turnover.is_finite() and turnover > 0):
         raise ValueError("Invalid ticket budget or turnover")

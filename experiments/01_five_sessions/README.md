@@ -60,7 +60,13 @@ python3 study.py
 
 [study.py](study.py) writes [daily.csv](daily.csv) and [missing.csv](missing.csv). The saved [results.txt](results.txt) contains intervals, the cost calculation and the non-overlapping checks. The CSV stores returns as fractions. The six tests cover known rankings, tied scores, timing, missing values, an undefined correlation, resampling and a real price example.
 
-To rebuild the panel separately, use DuckDB (tested with 2.0.1), the snapshot above saved as data/members.csv, and the source's adjusted NSE files for [2024](https://huggingface.co/datasets/tejhq/indian-markets/blob/main/prices_adjusted/nse_2024.parquet) and [2025](https://huggingface.co/datasets/tejhq/indian-markets/blob/main/prices_adjusted/nse_2025.parquet). Run `python3 prepare.py nse_2024.parquet nse_2025.parquet`. The preparation script checks the three file hashes because the provider sometimes revises history. The local data directory is excluded from version control.
+If the panel is absent, create `data/` in this directory and save the snapshot above as `data/members.csv`. Save the adjusted NSE files for [2024](https://huggingface.co/datasets/tejhq/indian-markets/blob/main/prices_adjusted/nse_2024.parquet) and [2025](https://huggingface.co/datasets/tejhq/indian-markets/blob/main/prices_adjusted/nse_2025.parquet) beside it. With DuckDB available, run the preparation step before the study.
+
+```sh
+python3 -B prepare.py data/nse_2024.parquet data/nse_2025.parquet
+```
+
+The preparation script checks the three file hashes because the provider sometimes revises history. The local data directory is excluded from version control. We tested with DuckDB 2.0.1.
 
 ## Next question
 

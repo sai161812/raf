@@ -1,0 +1,63 @@
+Problem 4 | Protocol 1 | Development only
+311 decisions, 2024-09-24 to 2025-12-23 | reset capital INR 10,000,000
+311 opportunities | 147 active (47.27%) | 164 skipped | 27 active episodes
+112,028 eligible stock-dates | 20,008 always-enter targets | 622 R accounts verified
+G selective entry | C cash | A always enter | M same-frequency random entry | R raw ranking
+
+Net means and paired differences (bp per decision, including cash)
+Case | G | C | A | M | G-C | G-A | G-M
+base | +9.702 | +0.000 | -31.805 | -15.254 | +9.702 | +41.508 | +24.957
+high | +4.759 | +0.000 | -42.217 | -20.174 | +4.759 | +46.976 | +24.933
+Adverse (base fills) | G-C +9.702 | G-A +41.508 | G-M +24.957
+Pooled random mean (base) -15.033 bp
+R on active dates +20.527 bp | R on skipped opportunities -78.713 bp
+
+Paired circular-block intervals (bp, approximate 95%)
+Length | G-C | G-A | G-M
+20 | [-23.719, +45.394] | [+12.965, +70.334] | [+8.826, +44.541]
+10 | [-24.757, +45.677] | [+11.484, +70.721] | [+6.605, +45.032]
+40 | [-26.113, +51.362] | [+12.278, +71.063] | [+8.752, +46.015]
+
+Base by original year and offset (bp per decision)
+Group | G | C | A | M | G-C | G-A | G-M
+2024 | -12.967 | +0.000 | -57.594 | -28.959 | -12.967 | +44.627 | +15.991
+2025 | +15.927 | +0.000 | -24.724 | -11.491 | +15.927 | +40.651 | +27.418
+offset 0 | +8.533 | +0.000 | -30.560 | -14.054 | +8.533 | +39.093 | +22.587
+offset 1 | -6.557 | +0.000 | -38.635 | -15.754 | -6.557 | +32.078 | +9.196
+offset 2 | +7.365 | +0.000 | -22.964 | -12.295 | +7.365 | +30.330 | +19.660
+offset 3 | +9.645 | +0.000 | -36.362 | -19.957 | +9.645 | +46.007 | +29.602
+offset 4 | +29.546 | +0.000 | -30.525 | -14.230 | +29.546 | +60.071 | +43.776
+
+Risk and execution by policy (bp returns, INR totals across reset-capital dates)
+Case | Policy | Dates | Net | Gross | Downside | Worst date | Worst bp | Worst 5% mean | Targets | Filled | Committed INR | Entry cost INR | Exit cost INR | Claims INR | Unresolved | Provisional dates
+base | G all | 311 | +9.702 | +25.581 | +9.702 | 2025-01-06 | -837.050 | -533.898 | 9483.00 | 9482.00 | 1,461,611,202.97 | 2,500,427.64 | 2,437,932.08 | 0.00 | 0.00 | 0
+base | G active | 147 | +20.527 | +54.121 | +20.527 | 2025-01-06 | -837.050 | -641.595 | 9483.00 | 9482.00 | 1,461,611,202.97 | 2,500,427.64 | 2,437,932.08 | 0.00 | 0.00 | 0
+base | C all | 311 | +0.000 | +0.000 | +0.000 | 2024-09-24 | +0.000 | +0.000 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0
+base | A all | 311 | -31.805 | +1.692 | -31.805 | 2025-01-06 | -837.050 | -637.228 | 20008.00 | 20006.00 | 3,089,770,391.31 | 5,288,237.16 | 5,129,547.61 | 0.00 | 0.00 | 0
+base | A on G active dates | 147 | +20.527 | +54.121 | +20.527 | 2025-01-06 | -837.050 | -641.595 | 9483.00 | 9482.00 | 1,461,611,202.97 | 2,500,427.64 | 2,437,932.08 | 0.00 | 0.00 | 0
+base | M all | 311 | -15.254 | +0.578 | -15.254 | 2024-10-18 | -407.986 | -297.345 | 9463.11 | 9462.18 | 1,460,432,000.56 | 2,499,352.02 | 2,424,329.94 | 0.00 | 0.00 | 0
+high | G all | 311 | +4.759 | +25.573 | +4.759 | 2025-01-06 | -846.646 | -543.612 | 9483.00 | 9482.00 | 1,461,571,685.35 | 3,266,450.51 | 3,206,735.96 | 0.00 | 0.00 | 0
+high | G active | 147 | +10.068 | +54.103 | +10.068 | 2025-01-06 | -846.646 | -651.230 | 9483.00 | 9482.00 | 1,461,571,685.35 | 3,266,450.51 | 3,206,735.96 | 0.00 | 0.00 | 0
+high | C all | 311 | +0.000 | +0.000 | +0.000 | 2024-09-24 | +0.000 | +0.000 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0.00 | 0
+high | A all | 311 | -42.217 | +1.699 | -42.217 | 2025-01-06 | -846.646 | -646.781 | 20008.00 | 20006.00 | 3,089,656,252.21 | 6,909,834.04 | 6,748,076.33 | 0.00 | 0.00 | 0
+high | A on G active dates | 147 | +10.068 | +54.103 | +10.068 | 2025-01-06 | -846.646 | -651.230 | 9483.00 | 9482.00 | 1,461,571,685.35 | 3,266,450.51 | 3,206,735.96 | 0.00 | 0.00 | 0
+high | M all | 311 | -20.174 | +0.581 | -20.174 | 2024-10-18 | -412.992 | -301.926 | 9463.11 | 9462.18 | 1,460,379,053.01 | 3,265,605.04 | 3,189,100.71 | 0.00 | 0.00 | 0
+
+Worst remaining paired means after removing one episode (bp)
+Method | Comparison | Worst mean | Episode | All omitted dates
+episode | G-C | -3.374 | 2025-04-04 to 2025-04-11 | 2025-04-04, 2025-04-07, 2025-04-08, 2025-04-09, 2025-04-11
+episode | G-A | +41.642 | 2025-05-23 to 2025-05-23 | 2025-05-23
+episode | G-M | +17.987 | 2025-04-04 to 2025-04-11 | 2025-04-04, 2025-04-07, 2025-04-08, 2025-04-09, 2025-04-11
+overlap | G-C | +1.754 | 2025-04-04 to 2025-04-11 | 2025-03-28, 2025-04-01, 2025-04-02, 2025-04-03, 2025-04-04, 2025-04-07, 2025-04-08, 2025-04-09, 2025-04-11, 2025-04-15, 2025-04-16, 2025-04-17, 2025-04-21
+overlap | G-A | +32.891 | 2025-02-10 to 2025-02-20 | 2025-02-04, 2025-02-05, 2025-02-06, 2025-02-07, 2025-02-10, 2025-02-11, 2025-02-12, 2025-02-13, 2025-02-14, 2025-02-17, 2025-02-18, 2025-02-19, 2025-02-20, 2025-02-21, 2025-02-24, 2025-02-25, 2025-02-27
+overlap | G-M | +21.281 | 2024-09-30 to 2024-10-10 | 2024-09-24, 2024-09-25, 2024-09-26, 2024-09-27, 2024-09-30, 2024-10-01, 2024-10-03, 2024-10-04, 2024-10-07, 2024-10-08, 2024-10-09, 2024-10-10, 2024-10-11, 2024-10-14, 2024-10-15, 2024-10-16
+
+April omission check | 306 remaining dates, 142 active | G -3.374 bp all dates, -7.271 bp active.
+All development acceptance checks passed.
+Failed numerical requirements | 20-session lower bound G-C | episode 2025-04-04 G-C
+Evidence label | Development only. The explored sample cannot establish independent profitability.
+Combined fees and slippage by leg. Random controls are expectations of full-size trades.
+Overlapping five-session observations are reset-capital comparisons. No compounded return.
+Fixed P3 membership, retrospective adjustments, approximate fills and settlement.
+Python 3.14.10 | seed 202401 | 5000 draws per length.
+Detail record: runs/911a253240a4d80b167b11638bf04fc9fb83bc10d98cbcde2e42f9df76cd5bb1/manifest.json

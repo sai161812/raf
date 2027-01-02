@@ -3,11 +3,11 @@
 from collections import defaultdict
 from dataclasses import dataclass
 from decimal import Decimal
-from math import fsum
+from math import fsum, isfinite
 from random import Random
 from statistics import mean
 
-from execution import ZERO, close_money, execute
+from execution import ZERO, close_money, execute, validate_date, validate_dates
 from selection import HORIZON, MATCHED, PORTFOLIOS, RANKED, TOLERANCE
 
 
@@ -50,12 +50,22 @@ class Account:
         close_money(self.total("gross") - self.total("net"), self.total("costs"))
 
 
-def window(calendar, day, prices):
+def window(calendar, day, prices, signal=None):
     """Create the next five slots, retaining missing stock observations."""
+    if not 0 <= day < len(calendar) or (signal is not None and calendar[day] != signal):
+        raise ValueError("Decision date and calendar index disagree")
     dates = calendar[day + 1:day + HORIZON + 1]
-    if len(dates) != HORIZON:
-        raise ValueError("Incomplete forward window")
+    validate_dates(tuple(dates))
+    if dates[0] <= calendar[day]:
+        raise ValueError("Entry must follow the decision close")
     return dates, tuple(prices[date] for date in dates)
+
+
+def validate_trade_window(decision, dates, days):
+    validate_date(decision.date)
+    validate_dates(tuple(dates))
+    if len(days) != HORIZON or dates[0] <= decision.date:
+        raise ValueError("Expected five sessions after the decision close")
 
 
 def ticket_for(target, budget, dates, days, high_cost):
@@ -65,11 +75,14 @@ def ticket_for(target, budget, dates, days, high_cost):
 
 
 def portfolio(decision, name, capital, dates, days, high_cost):
+    if name not in PORTFOLIOS:
+        raise ValueError(f"Unknown schedule portfolio {name}")
+    validate_trade_window(decision, dates, days)
     entries = []
     for target in decision.targets:
-        weight = target.weight(name)
-        if weight:
-            entries.append((ticket_for(target, capital * weight, dates, days, high_cost), Decimal(1)))
+        if target.weight(name):
+            budget = target.budget(name, capital)
+            entries.append((ticket_for(target, budget, dates, days, high_cost), Decimal(1)))
     account = Account(capital, tuple(entries))
     account.verify()
     return account
@@ -77,15 +90,16 @@ def portfolio(decision, name, capital, dates, days, high_cost):
 
 def paired(decision, dates, days, high_cost=False, capital=CAPITAL):
     """Reuse the ranked-budget ticket for every ranked pick and expected random pick."""
+    validate_trade_window(decision, dates, days)
     entries = {name: [] for name in (*RANKED, "D", MATCHED, "Cash")}
     if decision.K:
         for target in decision.targets:
-            ticket = ticket_for(target, capital / decision.K, dates, days, high_cost)
+            ticket = ticket_for(target, target.budget(MATCHED, capital), dates, days, high_cost)
             for name in RANKED:
                 if target.weight(name):
                     entries[name].append((ticket, Decimal(1)))
             entries[MATCHED].append((ticket, target.weight(MATCHED)))
-            entries["D"].append((ticket_for(target, capital * target.weight("D"),
+            entries["D"].append((ticket_for(target, target.budget("D", capital),
                                            dates, days, high_cost), Decimal(1)))
     accounts = {name: Account(capital, tuple(tickets)) for name, tickets in entries.items()}
     for account in accounts.values():
@@ -130,9 +144,11 @@ def circular_indices(n, length, starts):
 
 def intervals(series, length, draws=DRAW_COUNT, seed=SEED):
     """Reuse the same circular block starts for every paired series."""
-    n = len(next(iter(series.values())))
-    if n <= 0 or not 0 < length <= n or any(len(values) != n for values in series.values()):
+    n = len(next(iter(series.values()), ()))
+    if draws <= 0 or not 0 < length <= n or any(len(values) != n for values in series.values()):
         raise ValueError("Invalid paired block sample")
+    if any(not isfinite(x) for values in series.values() for x in values):
+        raise ValueError("Non-finite paired observations")
     complete, tail = divmod(n, length)
     rng = Random(seed)
     starts = [tuple(rng.randrange(n) for _ in range(complete + bool(tail))) for _ in range(draws)]
@@ -153,6 +169,14 @@ def offset_means(base):
 
 
 def verdict(base, high, adverse, confidence, offsets):
+    if len(offsets) != HORIZON:
+        raise ValueError("Expected five date offsets")
+    for values in (base, high, adverse, *offsets):
+        if not all(isfinite(value) for value in values.values()):
+            raise ValueError("Non-finite comparison in decision inputs")
+    for lower, upper in confidence.values():
+        if not (isfinite(lower) and isfinite(upper) and lower <= upper):
+            raise ValueError("Invalid confidence interval")
     failing = [f"P-{name}" for name in BENCHMARKS if base[f"P-{name}"] <= TOLERANCE]
     if failing:
         return "No support", failing
@@ -195,8 +219,12 @@ def schedule(decision_rows, calendar, prices, name, high_cost=False, capital=CAP
     """One five-session offset. Only sale proceeds may fund a subsequent cycle."""
     cash, frozen = capital, {}
     balances = []
+    previous_day = None
     for day, decision in decision_rows:
-        dates, days = window(calendar, day, prices)
+        if previous_day is not None and day != previous_day + HORIZON:
+            raise ValueError("Reinvestment decisions must be exactly five sessions apart")
+        dates, days = window(calendar, day, prices, decision.date)
+        previous_day = day
         account = portfolio(decision, name, cash, dates, days, high_cost)
         if record_ticket:
             for ticket, _ in account.entries:
@@ -214,8 +242,7 @@ def schedule(decision_rows, calendar, prices, name, high_cost=False, capital=CAP
             else:
                 active = sum((ticket.marks[slot] for ticket, _ in account.entries), ZERO)
             balances.append(Balance(date, cash, active, sum(frozen.values(), ZERO)))
-        if cash != account.cash:
-            close_money(cash, account.cash)
+        close_money(cash, account.cash)
     # Some offsets finish before the final source date. Still check frozen claims.
     if balances:
         end = calendar.index(balances[-1].date)
@@ -237,6 +264,7 @@ def account_row(account):
         return sum((weight for ticket, weight in entries if predicate(ticket)), ZERO)
     return {
         "gross": account.gross, "net": account.net,
+        "provisional": bool(account.claims),
         "downside_net": account.net - (float(sum(account.claims.values(), ZERO) / account.budget)
                                       if account.budget else 0.0),
         "target_count": count(lambda t: True), "filled": count(lambda t: t.shares > 0),

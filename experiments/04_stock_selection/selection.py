@@ -39,8 +39,21 @@ class Target:
             return Decimal(self.k) / (self.K * self.n)
         if portfolio == MATCHED:
             return Decimal(self.k) / self.n  # probability of one ranked-size ticket
-        if portfolio in RANKED and self.ranks[RANKED.index(portfolio)] <= self.k:
+        if portfolio == "Cash":
+            return Decimal(0)
+        if portfolio not in RANKED:
+            raise ValueError(f"Unknown portfolio {portfolio}")
+        if self.ranks[RANKED.index(portfolio)] <= self.k:
             return Decimal(1) / self.K
+        return Decimal(0)
+
+    def budget(self, portfolio, capital):
+        """Multiply before dividing so exact whole-share boundaries stay affordable."""
+        if portfolio == "D":
+            return (capital * self.k) / (self.K * self.n)
+        if self.weight(portfolio):
+            # Matched uses a full ranked ticket, weighted only after execution.
+            return capital / self.K
         return Decimal(0)
 
 

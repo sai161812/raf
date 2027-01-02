@@ -46,7 +46,7 @@ The absences match [NSE’s IDFC suspension](https://nsearchives.nseindia.com/co
 
 ## Design review before handoff
 
-On 1 January 2027, all 44 existing tests passed. Independent arithmetic reproduced both dated fee schedules and both worked trade results. Enumerating every possible selection in synthetic sectors of 6–20 stocks confirmed the cost-matched formula. These checks establish feasibility. The P3 tests and historical results are still due.
+On 1 January 2027, all 44 existing tests passed. Independent arithmetic reproduced both dated fee schedules and both worked trade results. Enumerating every possible selection in synthetic sectors of 6–20 stocks confirmed the cost-matched formula. The [implementation and review](../../experiments/04_stock_selection/README.md) record the subsequent tests and historical results.
 
 ## Delivery and review
 

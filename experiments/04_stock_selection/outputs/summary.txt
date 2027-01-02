@@ -143,6 +143,7 @@ high | 4 | Cash | 10,000,000.00 | 10,000,000.00 | 0.00 | 0.000 | 0.000
 
 Limitations: fixed membership, broad sectors, retrospective adjustments, daily-bar fill proxies,
 assumed slippage, approximate corporate actions and pre-income-tax returns. Suspended claims
-remain at last mark with separate zero-value downside checks. Explored sample only.
+remain at last mark. Results with outstanding claims are provisional. Downside values
+assign zero to those claims. Explored sample only.
 Python 3.14.10; DuckDB 2.0.1; seed 202401.
-Detail record: runs/d570b3e3adf8eba2a30fc1f5316b01b5fcb2d1b5ff3c136e575f54fef320778d/manifest.json
+Detail record: runs/0a3a7d200ec9dd348e559e00d01f0192f6b3eea22167f1ae6edc9738bf54787f/manifest.json

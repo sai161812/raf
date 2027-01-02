@@ -1,22 +1,22 @@
 """Acceptance cases for the locked P3 protocol."""
 
+import json
 import math
 import sys
 import unittest
 from dataclasses import replace
 from datetime import date, timedelta
-from decimal import Decimal as D
+from decimal import Decimal as D, localcontext
 from pathlib import Path
-from statistics import mean
-from types import SimpleNamespace
+from tempfile import TemporaryDirectory
+from unittest.mock import MagicMock, patch
 
 import execution as ex
+import run as runner
 import selection as sel
-import study
-
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "03_return_decomposition"))
 from decomposition import Comparison, Observation, decompose
 
+study = runner.study
 
 DATES = ("2024-09-25", "2024-09-26", "2024-09-27", "2024-09-30", "2024-10-01")
 T = D("100000000")
@@ -180,8 +180,69 @@ class ExecutionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             study.window(calendar, 1, prices)
 
+    def test_malformed_session_dates(self):
+        for invalid in ("2024-02-31", "2024-9-30"):
+            with self.assertRaises(ValueError):
+                ex.fee_rate(invalid, False)
+        bad_dates = (*DATES[:3], "2024-09-31", DATES[-1])
+        with self.assertRaises(ValueError):
+            ex.execute("A", D(100000), T, bad_dates, [quote()] * 5)
+
 
 class StudyTests(unittest.TestCase):
+    def test_whole_shares_at_exact_budget_boundary(self):
+        # 15 names select 3 stocks. Rounding 1/3 before applying the capital
+        # used to make the last affordable share disappear in the schedule.
+        decision = sel.rank("2024-09-24", [scores(str(i)) for i in range(15)])
+        days = [{str(i): quote(ticker=str(i)) for i in range(15)}] * 5
+        exact = D(99) * D(1000) * D("1.0005") * D("1.001190356") + ex.DEBIT_FEE
+        for precision in (28, 40):
+            with self.subTest(precision=precision), localcontext(prec=precision):
+                capital = exact * 3
+                paired = study.paired(decision, DATES, days, capital=capital)
+                scheduled = study.portfolio(decision, "P", capital, DATES, days, False)
+                self.assertEqual(paired["P"], scheduled)
+                self.assertEqual([t.shares for t, _ in scheduled.entries], [99] * 3)
+                self.assertEqual(decision.targets[0].budget("D", exact * 15), exact)
+                below = study.portfolio(decision, "P", capital - D(".01"), DATES, days, False)
+                self.assertEqual([t.shares for t, _ in below.entries], [98] * 3)
+
+    def test_schedule_rejects_invalid_timing_and_portfolios(self):
+        calendar = ("2024-09-24", *DATES, "2024-10-03", "2024-10-04",
+                    "2024-10-07", "2024-10-08", "2024-10-09", "2024-10-10")
+        prices = {d: {"A": quote()} for d in calendar}
+        rows = [(i, sel.rank(d, [scores(s) for s in "ABCDEF"])) for i, d in enumerate(calendar)]
+        for invalid in ([(0, rows[2][1])], [rows[0], rows[1]], [rows[0], rows[6]],
+                        [rows[0], rows[0]], [rows[5], rows[0]]):
+            with self.subTest(days=[i for i, _ in invalid]), self.assertRaises(ValueError):
+                study.schedule(invalid, calendar, prices, "P")
+        with self.assertRaises(ValueError):
+            study.window(calendar, -1, prices)
+        with self.assertRaises(ValueError):
+            study.paired(rows[1][1], DATES, [prices[d] for d in DATES])
+        for name in ("p", "Matched"):
+            with self.assertRaises(ValueError):
+                study.schedule(rows[:1], calendar, prices, name)
+        balances = study.schedule([rows[0], rows[5]], calendar, prices, "P")
+        self.assertEqual([balance.date for balance in balances], list(calendar[1:11]))
+
+    def test_invalid_statistics_cannot_pass_verdict(self):
+        x = {key: .01 for key, _, _ in study.COMPARISONS}
+        ci = {key: (.001, .02) for key in x}
+        for invalid in (math.nan, math.inf, -math.inf):
+            bad = {**x, "P-R": invalid}
+            with self.assertRaises(ValueError):
+                study.intervals({"P-R": [0.1, invalid]}, 1, draws=2)
+            for args in [(bad, x, x, ci, [x]*5), (x, bad, x, ci, [x]*5),
+                         (x, x, bad, ci, [x]*5), (x, x, x, ci, [x]*4 + [bad]),
+                         (x, x, x, {**ci, "P-R": (invalid, .02)}, [x]*5)]:
+                with self.assertRaises(ValueError):
+                    study.verdict(*args)
+        with self.assertRaises(ValueError):
+            study.verdict(x, x, x, ci, [x]*4)
+        with self.assertRaises(ValueError):
+            study.verdict(x, x, x, {**ci, "P-R": (.1, .01)}, [x]*5)
+
     def test_bootstrap_and_percentile(self):
         self.assertEqual(study.circular_indices(5,3,[4,2]), [4,0,1,2,3])
         self.assertAlmostEqual(study.percentile([0,10,20], .25), 5)
@@ -231,6 +292,62 @@ class StudyTests(unittest.TestCase):
         accounts = study.paired(decision, DATES, days)
         self.assertEqual(accounts["R"].net, accounts["P"].net)
         self.assertAlmostEqual(accounts["Matched"].net, accounts["P"].net)
+
+    def test_provisional_returns_and_matched_claim_weight(self):
+        decision = sel.rank("2024-09-24", [scores(s) for s in "ABCDEF"])
+        days = [{s: quote(ticker=s) for s in "ABCDEF"} for _ in DATES]
+        del days[-1]["A"]
+        accounts = study.paired(decision, DATES, days, capital=D(100000))
+        p, matched = accounts["P"], accounts["Matched"]
+        self.assertTrue(study.account_row(p)["provisional"])
+        self.assertTrue(study.account_row(matched)["provisional"])
+        self.assertFalse(study.account_row(accounts["Cash"])["provisional"])
+        self.assertAlmostEqual(float(matched.claims["A"]), float(p.claims["A"] / 6))
+        expected = p.net - matched.net - float(5 * p.claims["A"] / 6 / p.budget)
+        self.assertAlmostEqual(study.adverse_difference(p, matched), expected)
+
+
+class RunnerTests(unittest.TestCase):
+    def test_quote_source_must_still_match_after_p2_read(self):
+        sessions = {DATES[0]: {"A": Observation("A", "EQ", 1020, 1e8)}}
+        duckdb = MagicMock()
+        cursor = duckdb.connect.return_value.__enter__.return_value.execute.return_value
+        with TemporaryDirectory() as folder, patch.dict(sys.modules, {"duckdb": duckdb}):
+            data = Path(folder)
+            for name in ("nse_2024.parquet", "nse_2025.parquet"):
+                (data / name).write_bytes(b"verified")
+            pins = {path.name: runner.digest(path) for path in data.iterdir()}
+            with patch.dict(runner.p2.HASHES, pins):
+                cursor.fetchmany.side_effect = [[(DATES[0], "A", "EQ", 1000, 1, 1020)], []]
+                self.assertEqual(runner.attach_prices(sessions, data)[DATES[0]]["A"].raw_open, 1000)
+                (data / "nse_2024.parquet").write_bytes(b"modified")
+                cursor.fetchmany.side_effect = [[(DATES[0], "A", "EQ", 2000, 1, 1020)], []]
+                with self.assertRaisesRegex(ValueError, "source hash"):
+                    runner.attach_prices(sessions, data)
+
+    def test_published_hash_covers_pointer_and_failed_retry_preserves_report(self):
+        with TemporaryDirectory() as folder:
+            output = Path(folder)
+            (output / "runs").mkdir()
+            report = output / "summary.txt"
+            def publish(body):
+                with TemporaryDirectory(dir=output) as staging:
+                    staged = Path(staging)
+                    (staged / "details").mkdir()
+                    (staged / "details" / "a.csv").write_bytes(b"id\n1\n")
+                    return runner.publish(staged, output, body, {"protocol": 1})
+            text = publish("complete\n")
+            self.assertEqual(publish("complete\n"), text)
+            path = output / text.split("Detail record: ")[1].strip()
+            manifest = json.loads(path.read_text())
+            self.assertEqual(manifest["summary_sha256"], runner.digest(report))
+            self.assertEqual(manifest["files"]["a.csv"], runner.digest(path.parent / "a.csv"))
+            with patch.object(Path, "replace", side_effect=OSError("failed publication")):
+                with self.assertRaises(OSError):
+                    publish("different\n")
+            self.assertEqual(report.read_text(), text)
+            self.assertTrue(path.is_file())
+            self.assertEqual(publish("different\n"), report.read_text())
 
 
 if __name__ == "__main__":

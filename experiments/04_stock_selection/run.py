@@ -7,22 +7,28 @@ import platform
 import sys
 from collections import Counter, defaultdict
 from dataclasses import asdict, fields
-from decimal import Decimal, getcontext
+from decimal import Context, Decimal, getcontext, localcontext
+from importlib import import_module
 from pathlib import Path
 from statistics import mean
 from tempfile import TemporaryDirectory
 
 import execution
 import selection
-import study
 
 
 HERE = Path(__file__).resolve().parent
 OUTPUT = HERE / "outputs"
 P2 = HERE.parent / "03_return_decomposition"
-sys.path.insert(0, str(P2))
-import historical as p2
-from decomposition import decompose
+# Experiment 01 also has a study.py. Bind this experiment by its directory
+# even when the earlier study is already loaded in the same interpreter.
+sys.path[:0] = [str(HERE.parent), str(P2)]
+try:
+    study = import_module(f"{HERE.name}.study")
+    import historical as p2
+    from decomposition import decompose
+finally:
+    del sys.path[:2]
 
 
 FIRST = "2024-09-24"
@@ -74,7 +80,7 @@ def attach_prices(sessions, data=p2.DATA):
     """Join raw source prices to already verified dated P2 identities."""
     import duckdb
 
-    paths = [str(data / name) for name in ("nse_2024.parquet", "nse_2025.parquet")]
+    paths = [data / name for name in ("nse_2024.parquet", "nse_2025.parquet")]
     lookup = {(date, obs.ticker): (stock, obs)
               for date, day in sessions.items() for stock, obs in day.items()}
     check("unique verified ticker matches", len(lookup), sum(map(len, sessions.values())))
@@ -85,7 +91,7 @@ def attach_prices(sessions, data=p2.DATA):
             FROM read_parquet(?)
             WHERE date >= ?::DATE AND series IN ('EQ','BE','BZ') AND volume > 0
             ORDER BY date, symbol
-        """, [paths, p2.FIRST_SESSION])
+        """, [list(map(str, paths)), p2.FIRST_SESSION])
         matched = set()
         while batch := cursor.fetchmany(25000):
             for date, ticker, series, opening, factor, closing in batch:
@@ -102,6 +108,10 @@ def attach_prices(sessions, data=p2.DATA):
                 matched.add(key)
     if len(matched) != len(lookup):
         raise ValueError(f"Missing source quote {next(iter(lookup.keys() - matched))}")
+    # P2 verified the first read. Opening prices and adjustment factors come
+    # from this second read, which must still use the same source vintage.
+    for path in paths:
+        check(f"source hash for {path.name}", digest(path), p2.HASHES[path.name])
     return prices
 
 
@@ -170,7 +180,7 @@ def paired_study(folder, calendar, decisions, prices, write_ticket):
          Csv(folder, "sector_accounts.csv", ("date", "case", "portfolio", "sector", "net_profit", "committed")) as write_sector, \
          Csv(folder, "date_comparisons.csv", fields) as write_diff:
         for day, decision in decisions:
-            dates, days = study.window(calendar, day, prices)
+            dates, days = study.window(calendar, day, prices, decision.date)
             scenarios = {}
             for case in CASES:
                 accounts = study.paired(decision, dates, days, case == "high")
@@ -208,7 +218,8 @@ def paired_study(folder, calendar, decisions, prices, write_ticket):
 def reinvest(folder, calendar, decisions, prices, write_ticket):
     rows = []
     with Csv(folder, "schedule_balances.csv",
-             ("case", "offset", "portfolio", "date", "cash", "active", "frozen", "value", "downside_value")) as write:
+             ("case", "offset", "portfolio", "date", "cash", "active", "frozen",
+              "value", "downside_value", "provisional")) as write:
         for case in CASES:
             for offset in range(5):
                 subset = decisions[offset::5]
@@ -220,7 +231,8 @@ def reinvest(folder, calendar, decisions, prices, write_ticket):
                                               record_ticket=record)
                     for balance in balances:
                         write(dict(case=case, offset=offset, portfolio=name, **asdict(balance),
-                                   value=balance.value, downside_value=balance.downside_value))
+                                   value=balance.value, downside_value=balance.downside_value,
+                                   provisional=balance.frozen > 0))
                     last = balances[-1]
                     rows.append((case, offset, name, last.value, last.cash, last.frozen,
                                  study.drawdown([b.value for b in balances]),
@@ -292,7 +304,8 @@ def report(results, totals, years, sectors, schedules, prices_count, counts, set
         lines.append(f"{case} | {offset} | {name} | {value:,.2f} | {cash:,.2f} | {frozen:,.2f} | {dd*100:.3f} | {downside_dd*100:.3f}")
     lines += ["", "Limitations: fixed membership, broad sectors, retrospective adjustments, daily-bar fill proxies,",
               "assumed slippage, approximate corporate actions and pre-income-tax returns. Suspended claims",
-              "remain at last mark with separate zero-value downside checks. Explored sample only.",
+              "remain at last mark. Results with outstanding claims are provisional. Downside values",
+              "assign zero to those claims. Explored sample only.",
               f"Python {settings['python']}; DuckDB {settings['duckdb']}; seed {study.SEED}."]
     return "\n".join(lines) + "\n"
 
@@ -302,13 +315,48 @@ def digest(path):
         return hashlib.file_digest(file, "sha256").hexdigest()
 
 
+def publish(staged, output, summary, settings):
+    """Publish a verified set of details before switching the summary pointer."""
+    detail = staged / "details"
+    files = {path.name: digest(path) for path in sorted(detail.iterdir())}
+    manifest = dict(settings, files=files)
+    # Derive the directory key before adding the pointer. Hash the actual
+    # published summary, including that pointer, in the final manifest.
+    identity = json.dumps(manifest, sort_keys=True) + "\n" + summary
+    record = hashlib.sha256(identity.encode()).hexdigest()
+    destination = output / "runs" / record
+    summary += f"Detail record: runs/{record}/manifest.json\n"
+    report = staged / "summary.txt"
+    report.write_bytes(summary.encode())
+    manifest["summary_sha256"] = digest(report)
+    (detail / "manifest.json").write_text(json.dumps(manifest, sort_keys=True, indent=2) + "\n",
+                                         encoding="utf-8", newline="\n")
+    with p2.publication_lock(output):
+        if destination.exists():
+            for path in detail.iterdir():
+                if digest(path) != digest(destination / path.name):
+                    raise ValueError(f"Existing report is damaged: {path.name}")
+        else:
+            detail.rename(destination)
+        report.replace(output / "summary.txt")
+    return summary
+
+
 def run(output=OUTPUT):
+    with localcontext(Context(prec=40)):
+        _run(output)
+
+
+def _run(output):
     import duckdb
 
-    getcontext().prec = 40
+    derived = ("panel.csv.gz", "identity_changes.csv")
+    sources = {**p2.HASHES, **{name: digest(p2.DATA / name) for name in derived}}
     sectors, sessions = p2.load()
     calendar, decisions, counts = load_decisions(sectors, sessions)
     prices = attach_prices(sessions)
+    for name in (*derived, "members.csv"):
+        check(f"source hash for {name}", digest(p2.DATA / name), sources[name])
     quote_counts = check_quotes(calendar, decisions, prices)
     settings = dict(protocol=1, python=platform.python_version(), duckdb=duckdb.__version__,
                     capital=str(study.CAPITAL), start=FIRST, end=LAST, horizon=selection.HORIZON,
@@ -320,7 +368,7 @@ def run(output=OUTPUT):
                     fees={date: [str(execution.fee_rate(date, buy)) for buy in (True, False)]
                           for date in ("2024-09-30", "2024-10-01")},
                     seed=study.SEED, draws=study.DRAW_COUNT, blocks=study.BLOCKS,
-                    sources={name: digest(p2.DATA / name) for name in (*p2.HASHES, "panel.csv.gz", "identity_changes.csv")},
+                    sources=sources,
                     p2_counts=dict(counts), quote_counts={str(key): val for key, val in sorted(quote_counts.items(), key=str)})
     output.mkdir(parents=True, exist_ok=True)
     runs = output / "runs"
@@ -336,24 +384,7 @@ def run(output=OUTPUT):
             print("Paired study complete; running reinvestment schedules.", flush=True)
             schedules = reinvest(detail, calendar, decisions, prices, write_ticket)
         summary = report(results, totals, years, sector, schedules, sum(map(len, prices.values())), counts, settings)
-        settings["files"] = {path.name: digest(path) for path in sorted(detail.iterdir())}
-        settings["summary_sha256"] = hashlib.sha256(summary.encode()).hexdigest()
-        manifest = json.dumps(settings, sort_keys=True, indent=2) + "\n"
-        (detail / "manifest.json").write_text(manifest, encoding="utf-8")
-        record = hashlib.sha256(manifest.encode()).hexdigest()
-        destination = runs / record
-        # Immutable detail directories and a last, atomic summary replacement keep
-        # a prior published report usable even if staging or publication fails.
-        with p2.publication_lock(output):
-            if destination.exists():
-                for path in detail.iterdir():
-                    if digest(path) != digest(destination / path.name):
-                        raise ValueError(f"Existing report is damaged: {path.name}")
-            else:
-                detail.rename(destination)
-            summary += f"Detail record: runs/{record}/manifest.json\n"
-            (staged / "summary.txt").write_text(summary, encoding="utf-8")
-            (staged / "summary.txt").replace(output / "summary.txt")
+        summary = publish(staged, output, summary, settings)
     print(summary)
 
 
